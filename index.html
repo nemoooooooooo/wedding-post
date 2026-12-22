@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffeff1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<title>You’re invited · The Wedding Post</title>
+<meta name="description" content="Open our wedding newspaper for the Mehndi, Barat and Walima.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="You’re invited · The Wedding Post">
+<meta property="og:description" content="Turn the pages for our Mehndi, Barat and Walima.">
+<meta property="og:image" content="https://nemoooooooooo.github.io/wedding-post/cover.jpg">
+<meta property="og:image:alt" content="A handwritten invitation sealed with a postage stamp on the pink front page of The Wedding Post.">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;color:#43202f;background:#ffeff1}
+body{display:grid;place-items:center;font:18px/1.45 Georgia,serif;background:repeating-linear-gradient(90deg,#fff7fa30 0 12px,transparent 12px 24px),#ebc2ce}
+main{max-width:min(93vw,620px);text-align:center;box-shadow:0 9px 36px #61283e22;background:#ffeff1;border:1px solid #c597a2}
+main img{width:100%;height:auto;display:block}
+p{margin:0;padding:1.2em 1.6em 1.45em;font-style:italic;color:#832c48;text-wrap:balance}
+button{border:1px solid #832c48;background:none;color:#832c48;padding:.5em 1em;margin-bottom:1em;font:inherit;cursor:pointer}
+iframe{position:fixed;inset:0;height:100%;width:100%;border:0;display:block;background:#ffeff1}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<img src="cover.jpg" width="1200" height="630" alt="You’re invited · The Wedding Post">
+<p id="message" role="status">Opening your invitation…</p>
+<button type="button" id="retry" hidden>Try again</button>
+<noscript>Enable JavaScript to open your invitation.</noscript>
+</main>
+<script>
+'use strict';
+const notice=document.querySelector('#message'),retry=document.querySelector('#retry');
+const incomplete='Please open the full invitation link you received, including the part after the # sign.';
+retry.onclick=()=>location.reload();
+window.addEventListener('hashchange',()=>location.reload());
+async function openPaper(){
+ const fragment=location.hash.slice(1);
+ if(!/^[0-9a-f]{32}$/i.test(fragment)){notice.textContent=incomplete;return}
+ if(!window.crypto?.subtle){
+  notice.textContent='Open this link in Safari or Chrome to read your invitation.';return
+ }
+ try{
+  const raw=Uint8Array.from(fragment.match(/../g),s=>parseInt(s,16));
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  const response=await fetch('./edition.bin',{credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!response.ok)throw Error('Connection failed');
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  const contents=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12)},key,bytes.subarray(12));
+  const frame=document.createElement('iframe');
+  frame.title='The Wedding Post';
+  frame.setAttribute('referrerpolicy','no-referrer');
+  frame.srcdoc=new TextDecoder().decode(contents);
+  document.body.replaceChildren(frame);
+ }catch(err){
+  if(err.name==='OperationError')notice.textContent=incomplete;
+  else {notice.textContent='The invitation couldn’t load. Check your connection and try again.';retry.hidden=false}
+ }
+}
+openPaper();
+</script>
+</body>
+</html>
